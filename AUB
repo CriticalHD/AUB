@@ -1,0 +1,39 @@
+#!/bin/bash
+# ================================================
+# Chrome OS Auto-Update Blocker V2)
+# Survives reboots in secure/verified mode
+# ================================================
+
+echo "=== Chrome OS Auto-Update Blocker (High Version + Bogus Server) ==="
+
+# Create directory if missing
+sudo mkdir -p /mnt/stateful_partition/etc
+
+# Write the override file
+sudo bash -c 'cat > /mnt/stateful_partition/etc/lsb-release << "EOF"
+CHROMEOS_RELEASE_NAME=Chrome OS
+CHROMEOS_RELEASE_VERSION=99999.99.99
+CHROMEOS_RELEASE_TRACK=stable-channel
+CHROMEOS_RELEASE_BUILD_TYPE=Official
+CHROMEOS_AUSERVER=http://127.0.0.1:9999
+EOF'
+
+# One-time stop of the running update engine
+echo "Stopping current update-engine..."
+sudo stop update-engine || true
+sudo update_engine_client --update=0 || true
+
+# Verify
+echo "=== Verification ==="
+ls -l /mnt/stateful_partition/etc/lsb-release
+cat /mnt/stateful_partition/etc/lsb-release
+
+echo ""
+echo "✅ Blocker installed!"
+echo "🔄 Reboot now."
+echo ""
+echo "After reboot:"
+echo "   • Settings → About Chrome OS should show 99999.99.99"
+echo "   • Check for updates will fail or say up-to-date"
+echo ""
+echo "To remove: sudo rm /mnt/stateful_partition/etc/lsb-release && reboot"
